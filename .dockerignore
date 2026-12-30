@@ -1,0 +1,5 @@
+.git
+game/target
+server/web/game.wasm
+server/bullethawk
+**/*.db*

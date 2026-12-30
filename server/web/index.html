@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b4d">
+<meta name="description" content="Dodge the bullets for as long as you can.">
+<title>Bullet Hawk</title>
+<link rel="icon" href="/icon.svg">
+<link rel="preload" href="/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/game.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="screen" aria-label="Game screen"></canvas>
+  <div id="hud" hidden>
+    <span><small>TIME</small><b id="time">0.0</b></span>
+    <span><small>WAVE</small><b id="wave">1</b></span>
+    <span><small>TOP</small><b id="top">–</b></span>
+  </div>
+  <div id="banner" class="pop" aria-live="polite"></div>
+  <button id="mute" type="button" aria-label="Sound" aria-pressed="true">♪</button>
+
+  <section id="menu" class="panel">
+    <h1>Bullet<br>Hawk</h1>
+    <button id="start" class="go" type="button" disabled>Start</button>
+    <p class="hint mouse">Move the mouse or touchpad to fly</p>
+    <p class="hint finger">Drag anywhere to fly</p>
+    <ol class="scores"></ol>
+  </section>
+
+  <section id="over" class="panel" hidden>
+    <h2>Shot down!</h2>
+    <p class="result"><b id="final">0.0</b> seconds</p>
+    <p id="note" role="status"></p>
+    <form id="nameform" hidden>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="12" autocomplete="nickname" autocapitalize="off" spellcheck="false" required>
+      <button type="submit">Save</button>
+    </form>
+    <button id="again" class="go" type="button">Play again</button>
+    <ol class="scores"></ol>
+    <button id="rename" class="link" type="button" hidden>Change name</button>
+  </section>
+
+  <section id="paused" class="panel" hidden>
+    <h2>Paused</h2>
+    <button id="resume" class="go" type="button">Resume</button>
+  </section>
+</main>
+<script type="module" src="/main.js"></script>
+</body>
+</html>

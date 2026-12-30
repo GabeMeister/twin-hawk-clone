@@ -1,0 +1,8 @@
+game/target/
+server/web/game.wasm
+server/bullethawk
+*.db
+*.db-*
+node_modules/
+.wrangler/
+.dev.vars
