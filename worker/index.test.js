@@ -1,4 +1,4 @@
-// Runs the real Worker with a throwaway local database.
+// Runs the real site and Worker with a throwaway local database.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -7,23 +7,30 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { newRun } from "./index.js";
 
-const URL = "http://127.0.0.1:8799", env = { RUN_SECRET: "test-secret" };
+const URL = "http://127.0.0.1:8798", WORKER = "http://127.0.0.1:8799", env = { RUN_SECRET: "test-secret" };
 const cwd = import.meta.dirname, bin = join(cwd, "node_modules/.bin/wrangler");
 const quiet = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
-let dir, server;
+let dir;
+const servers = [];
+
+async function start(args, cwd, url) {
+  servers.push(spawn(bin, args, { cwd, env: quiet, stdio: "ignore", detached: true }));
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(url + "/api/top").then((r) => r.ok, () => false)) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`wrangler ${args[0]} didn't start`);
+}
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), "bullet-hawk-"));
   execFileSync(bin, ["d1", "migrations", "apply", "scores", "--local", "--persist-to", dir], { cwd, env: quiet });
-  server = spawn(bin, ["dev", "--port", "8799", "--persist-to", dir, "--var", `RUN_SECRET:${env.RUN_SECRET}`], { cwd, env: quiet, stdio: "ignore", detached: true });
-  for (let i = 0; i < 100; i++) {
-    if (await fetch(URL).then((r) => r.ok, () => false)) return;
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  throw new Error("The Worker didn't start");
+  // One after the other, since the site has to find the Worker.
+  await start(["dev", "--port", "8799", "--inspector-port", "9301", "--persist-to", dir, "--var", `RUN_SECRET:${env.RUN_SECRET}`], cwd, WORKER);
+  await start(["pages", "dev", "--port", "8798", "--inspector-port", "9302", "--persist-to", dir], join(cwd, "../site"), URL);
 });
 after(() => {
-  process.kill(-server.pid);
+  for (const s of servers) try { process.kill(-s.pid); } catch {} // One may have already stopped.
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -87,13 +94,21 @@ test("refuses bad scores", async () => {
 });
 
 test("serves the game with safe headers, and nothing else", async () => {
-  for (const [path, type] of [["/", "text/html"], ["/game.wasm", "application/wasm"], ["/render.js", "text/javascript"], ["/art/jungle.webp", "image/webp"]]) {
+  for (const [path, type] of [["/", "text/html"], ["/game.wasm", "application/wasm"], ["/render.js", "application/javascript"], ["/art/jungle.webp", "image/webp"]]) {
     const res = await fetch(URL + path);
     assert.equal(res.status, 200, path);
     assert.ok(res.headers.get("Content-Type").startsWith(type), path);
     assert.match(res.headers.get("Content-Security-Policy"), /default-src 'self'/, path);
   }
-  for (const path of ["/_headers", "/api/nope", "/main.go", "/wrangler.jsonc"]) assert.equal((await fetch(URL + path)).status, 404, path);
+  for (const path of ["/api/nope", "/main.go", "/wrangler.jsonc"]) assert.equal((await fetch(URL + path)).status, 404, path);
+});
+
+test("old links lead to the new address", async () => {
+  for (const path of ["/", "/art/jungle.webp?a=1", "//evil.example"]) {
+    const res = await fetch(WORKER + path, { redirect: "manual" });
+    assert.equal(res.status, 301);
+    assert.equal(res.headers.get("Location"), "https://bullethawk.pages.dev" + path);
+  }
 });
 
 test("limits how often one address can call", async () => {

@@ -13,4 +13,4 @@ test: wasm
 
 # Publishes to Cloudflare. The token lives outside the project.
 deploy: test
-	set -a && . $(HOME)/.config/bullet-hawk/cloudflare.env && cd worker && npx wrangler deploy
+	set -a && . $(HOME)/.config/bullet-hawk/cloudflare.env && (cd worker && npx wrangler deploy) && cd site && ../worker/node_modules/.bin/wrangler pages deploy --branch master --commit-dirty=true

@@ -1,4 +1,6 @@
-// Keeps the high scores. Cloudflare serves the game files itself.
+// Keeps the high scores. The game itself is at SITE, which passes score requests here.
+
+const SITE = "https://bullethawk.pages.dev";
 
 const MAX_NAME = 12;
 const RUN_LIFETIME = 6 * 3600e3;
@@ -165,7 +167,12 @@ export default {
       "Referrer-Policy": "no-referrer",
       "Strict-Transport-Security": "max-age=31536000",
     });
-    const { pathname } = new URL(request.url);
+    const { pathname, search } = new URL(request.url);
+    // Old links to the game should still reach it.
+    if (!pathname.startsWith("/api/")) {
+      headers.set("Location", SITE + pathname + search);
+      return new Response(null, { status: 301, headers });
+    }
     const route = Object.hasOwn(routes, `${request.method} ${pathname}`) && routes[`${request.method} ${pathname}`];
     if (!route) return new Response("Not found", { status: 404, headers });
     try {

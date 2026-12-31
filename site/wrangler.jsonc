@@ -1,0 +1,7 @@
+{
+  // The public site, https://bullethawk.pages.dev. The Worker in ../worker keeps the scores.
+  "name": "bullethawk",
+  "pages_build_output_dir": "../server/web",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "SCORES", "service": "bullet-hawk" }]
+}
